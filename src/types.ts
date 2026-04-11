@@ -34,7 +34,7 @@ export interface Manufacturer {
   address?: string;
   phone?: string;
   qrcodes?: QRCode[];
-  products: Product[];
+  products?: Product[];
   status: 'active' | 'disabled';
   apiUrl?: string;
   apiKey?: string;

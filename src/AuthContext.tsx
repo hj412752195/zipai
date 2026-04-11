@@ -4,6 +4,7 @@ import { storageService } from './lib/storage';
 
 interface AuthContextType {
   user: Manufacturer | 'admin' | null;
+  isLoggedIn: boolean;
   login: (username: string, password: string) => boolean;
   logout: () => void;
   currentManufacturer: Manufacturer | null;
@@ -18,10 +19,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed === 'admin') return 'admin';
-      // Re-fetch from storage to get latest data
       const manufacturers = storageService.getManufacturers();
-      return manufacturers.find(m => m.id === parsed.id) || null;
+      const m = manufacturers.find(m => m.id === parsed.id);
+      if (m && m.status === 'active') return m;
     }
+    
+    // Check for public manufacturer ID in URL
+    const params = new URLSearchParams(window.location.search);
+    const mId = params.get('m');
+    if (mId) {
+      const manufacturers = storageService.getManufacturers();
+      const m = manufacturers.find(m => m.id === mId);
+      if (m && m.status === 'active') return m;
+    }
+    
     return null;
   });
 
@@ -49,8 +60,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const currentManufacturer = user && typeof user !== 'string' ? user : null;
 
+  const isLoggedIn = !!localStorage.getItem('ad_ai_session');
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, currentManufacturer, updateManufacturer }}>
+    <AuthContext.Provider value={{ user, isLoggedIn, login, logout, currentManufacturer, updateManufacturer }}>
       {children}
     </AuthContext.Provider>
   );

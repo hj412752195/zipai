@@ -2,13 +2,12 @@ import { AuthProvider, useAuth } from './AuthContext';
 import QuoteCalculator from './components/QuoteCalculator';
 import LoginPage from './components/LoginPage';
 import AdminDashboard from './components/AdminDashboard';
-import ManufacturerDashboard from './components/ManufacturerDashboard';
 import Suppliers from './components/Suppliers';
 import { LogOut, Settings, Calculator, Shield, ShoppingBag, Image as ImageIcon } from 'lucide-react';
 import { useState } from 'react';
 
 function AppContent() {
-  const { user, logout, currentManufacturer } = useAuth();
+  const { user, isLoggedIn, logout, currentManufacturer } = useAuth();
   const [view, setView] = useState<'quote' | 'ai' | 'suppliers' | 'settings'>('quote');
 
   if (!user) {
@@ -61,23 +60,26 @@ function AppContent() {
           >
             <ShoppingBag className="w-4 h-4" /> 广告耗材供应商
           </button>
-          <button 
-            onClick={() => setView('settings')}
-            className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-black text-sm transition-all duration-300 ${view === 'settings' ? 'bg-gray-800 text-white shadow-xl scale-105' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-200'}`}
-          >
-            <Settings className="w-4 h-4" /> 厂家配置
-          </button>
         </div>
 
         <div className="flex items-center gap-4">
-          <button onClick={logout} className="flex items-center gap-2 text-gray-400 hover:text-red-600 transition-colors p-2 rounded-full hover:bg-red-50">
-            <LogOut className="w-5 h-5" />
-          </button>
+          {isLoggedIn ? (
+            <button onClick={logout} className="flex items-center gap-2 text-gray-400 hover:text-red-600 transition-colors p-2 rounded-full hover:bg-red-50">
+              <LogOut className="w-5 h-5" />
+            </button>
+          ) : (
+            <button 
+              onClick={() => window.location.href = '/'} 
+              className="text-xs font-bold text-blue-600 hover:underline"
+            >
+              厂家登录
+            </button>
+          )}
         </div>
       </nav>
 
       <main className="pt-4 pb-6">
-        {(view === 'quote' || view === 'ai') ? <QuoteCalculator activeTab={view} /> : view === 'suppliers' ? <Suppliers /> : <ManufacturerDashboard />}
+        {(view === 'quote' || view === 'ai') ? <QuoteCalculator activeTab={view} /> : <Suppliers />}
       </main>
     </div>
   );

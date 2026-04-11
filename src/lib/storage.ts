@@ -1,44 +1,39 @@
-import { Manufacturer, Product } from '../types';
-import { products as defaultProducts } from '../data/pricingData';
+import { Manufacturer } from '../types';
+import { manufacturers as defaultManufacturers } from '../data/manufacturersData';
 
 const STORAGE_KEY = 'ad_ai_system_data';
-const ADMIN_KEY = 'ad_ai_admin_auth';
 
 interface AppData {
   manufacturers: Manufacturer[];
 }
 
-const initialData: AppData = {
-  manufacturers: [
-    {
-      id: 'm1',
-      username: 'admin',
-      password: 'admin123',
-      name: '重庆匠标精工字标牌厂家',
-      logo: 'https://picsum.photos/seed/logo/200/200',
-      address: '重庆市沙坪坝区回龙坝镇西溪桥社36号',
-      phone: '13002368038',
-      qrcodes: [
-        { url: 'https://picsum.photos/seed/qr1/200/200', label: '微信客服 1' },
-        { url: 'https://picsum.photos/seed/qr2/200/200', label: '微信客服 2' },
-        { url: 'https://picsum.photos/seed/qr3/200/200', label: '售后服务' }
-      ],
-      products: defaultProducts,
-      status: 'active',
-      apiUrl: 'https://www.vivaapi.cn/v1/chat/completions',
-      apiKey: ''
-    }
-  ]
-};
-
 export const storageService = {
   getData(): AppData {
     const data = localStorage.getItem(STORAGE_KEY);
     if (!data) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(initialData));
-      return initialData;
+      return { manufacturers: defaultManufacturers };
     }
-    return JSON.parse(data);
+    try {
+      const parsedData = JSON.parse(data) as AppData;
+      // Migration: update old image paths
+      let migrated = false;
+      parsedData.manufacturers.forEach(m => {
+        if (m.products) {
+          m.products.forEach(p => {
+            if (p.image && p.image.startsWith('/') && !p.image.startsWith('/images/products/')) {
+              p.image = `/images/products${p.image}`;
+              migrated = true;
+            }
+          });
+        }
+      });
+      if (migrated) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsedData));
+      }
+      return parsedData;
+    } catch (e) {
+      return { manufacturers: defaultManufacturers };
+    }
   },
 
   saveData(data: AppData) {

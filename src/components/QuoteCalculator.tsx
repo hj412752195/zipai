@@ -3,6 +3,7 @@ import { Stage, Layer, Rect, Image as KonvaImage, Transformer } from 'react-konv
 import useImage from 'use-image';
 import * as htmlToImage from 'html-to-image';
 import { QuoteInput, QuoteResult, Product, CalculatedItem } from '../types';
+import { products } from '../data/pricingData';
 import { useAuth } from '../AuthContext';
 import { Calculator, Image as ImageIcon } from 'lucide-react';
 
@@ -66,7 +67,6 @@ const DraggableRect = ({ shapeProps, isSelected, onSelect, onChange, onDelete }:
 
 export default function QuoteCalculator({ activeTab }: { activeTab: 'quote' | 'ai' }) {
   const { currentManufacturer, updateManufacturer } = useAuth();
-  const products = currentManufacturer?.products || [];
   const [input, setInput] = useState<QuoteInput>({ product: products[0], quantity: 1, language: 'cn', selectedAddons: [] });
   const [result, setResult] = useState<QuoteResult | null>(null);
   const [image, setImage] = useState<string | null>(null);
@@ -80,11 +80,10 @@ export default function QuoteCalculator({ activeTab }: { activeTab: 'quote' | 'a
   const [isDetecting, setIsDetecting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [status, setStatus] = useState<string>('');
-  const [showSettings, setShowSettings] = useState(false);
   const [showExample, setShowExample] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
-  const [apiUrl, setApiUrl] = useState(currentManufacturer?.apiUrl || 'https://www.vivaapi.cn/v1/chat/completions');
-  const [apiKey, setApiKey] = useState(currentManufacturer?.apiKey || '');
+  const apiUrl = currentManufacturer?.apiUrl || 'https://www.vivaapi.cn/v1/chat/completions';
+  const apiKey = currentManufacturer?.apiKey || '';
   const exportRef = useRef<HTMLDivElement>(null);
   const mentionRef = useRef<HTMLDivElement>(null);
 
@@ -217,8 +216,7 @@ export default function QuoteCalculator({ activeTab }: { activeTab: 'quote' | 'a
     setIsOptimizingPrompt(true);
     try {
       if (!apiKey) {
-        alert('请先在设置中配置 API Key');
-        setShowSettings(true);
+        alert('API Key 未配置，请联系管理员在后台设置。');
         return;
       }
 
@@ -267,8 +265,7 @@ export default function QuoteCalculator({ activeTab }: { activeTab: 'quote' | 'a
     setGeneratedImageUrl(null);
     try {
       if (!apiKey) {
-        alert('请先在设置中配置 API Key');
-        setShowSettings(true);
+        alert('API Key 未配置，请联系管理员在后台设置。');
         return;
       }
 
@@ -441,18 +438,12 @@ export default function QuoteCalculator({ activeTab }: { activeTab: 'quote' | 'a
     }
   }, [input.selectedAddons]);
 
-  const saveSettings = () => {
-    if (currentManufacturer) {
-      const updated = { ...currentManufacturer, apiUrl, apiKey };
-      updateManufacturer(updated);
-    }
-    setShowSettings(false);
-    alert('设置已保存');
-  };
+  // Sync API settings if manufacturer changes
+  // removed as they are now constants
 
   const detectText = async () => {
     if (!image) return alert('请先上传图片');
-    if (!apiUrl || !apiKey) return alert('请先在设置中配置API地址 and 密钥');
+    if (!apiUrl || !apiKey) return alert('API Key 未配置，请联系管理员在后台设置。');
     setIsDetecting(true);
     setStatus('正在处理图片...');
     try {
@@ -913,47 +904,37 @@ export default function QuoteCalculator({ activeTab }: { activeTab: 'quote' | 'a
       <div className="pb-6 px-4 sm:px-6 max-w-7xl mx-auto">
         <style>{`
           @keyframes border-pulse {
-            0%, 100% { border-color: rgba(239, 68, 68, 0.2); background-color: rgba(254, 242, 242, 0.2); }
-            50% { border-color: rgba(239, 68, 68, 0.8); background-color: rgba(254, 242, 242, 0.5); }
+            0% { border-color: rgba(59, 130, 246, 0.5); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+            70% { border-color: rgba(59, 130, 246, 1); box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { border-color: rgba(59, 130, 246, 0.5); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
           }
-          .animate-border-pulse {
-            animation: border-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+          .canvas-selected {
+            animation: border-pulse 2s infinite;
           }
         `}</style>
 
-        <div className="flex justify-center mb-6">
-          {/* Internal tab switcher removed as it is now in the top nav */}
-        </div>
+
 
         {activeTab === 'quote' && (
           <div className="bg-white p-5 rounded-3xl shadow-xl border border-gray-100 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-5 gap-4">
-              <div className="text-sm font-bold text-red-600 flex flex-wrap items-center">
-                <span className="mr-2">使用流程：</span>
-                <span className="opacity-80">上传设计截图 → 选择产品类别 → 点击自动识别文字 → 输入实际高度 → 点击计算报价</span>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+              <div className="space-y-1">
+                <h2 className="text-xl font-black text-gray-800 flex items-center">
+                  <span className="w-2 h-6 bg-red-600 rounded-full mr-3"></span>
+                  报价方案配置
+                </h2>
+                <p className="text-sm text-gray-400 font-medium ml-5">请上传设计截图并输入实际高度进行计算</p>
               </div>
+              
               <button 
-                onClick={() => setShowLegend(true)} 
-                className="flex items-center space-x-1 px-4 py-2 bg-red-50 text-red-700 rounded-xl hover:bg-red-100 transition border border-red-200 font-bold text-sm shadow-sm shrink-0"
+                onClick={() => setShowLegend(true)}
+                className="flex items-center space-x-2 px-5 py-2.5 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-xl border border-gray-200 transition-all font-black text-sm group"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                <svg className="text-red-600 group-hover:rotate-12 transition-transform" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
                 <span>查看图例</span>
               </button>
             </div>
 
-      {showSettings && (
-        <div className="fixed inset-0 backdrop-blur-md bg-white/20 flex items-center justify-center p-4 z-50">
-          <div className="bg-white p-6 rounded-lg w-full max-w-md shadow-2xl border border-gray-100">
-            <h3 className="text-xl font-bold mb-4">API 设置</h3>
-            <input type="text" value={apiUrl} onChange={(e) => setApiUrl(e.target.value)} placeholder="API 地址" className="w-full p-2 border rounded mb-2" />
-            <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="API Key" className="w-full p-2 border rounded mb-4" />
-            <div className="flex justify-end space-x-2">
-              <button onClick={() => setShowSettings(false)} className="px-4 py-2 bg-gray-300 rounded">取消</button>
-              <button onClick={saveSettings} className="px-4 py-2 bg-blue-600 text-white rounded">保存</button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {showLegend && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[110]" onClick={() => setShowLegend(false)}>
@@ -1481,29 +1462,7 @@ export default function QuoteCalculator({ activeTab }: { activeTab: 'quote' | 'a
             </div>
           </div>
           
-          {/* Manufacturer Contact Info in Export */}
-          {(currentManufacturer?.address || currentManufacturer?.phone || (currentManufacturer?.qrcodes && currentManufacturer.qrcodes.length > 0)) && (
-            <div className="mt-6 pt-4 border-t border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-center text-sm text-gray-500">
-              <div className="flex items-center gap-2 mb-2 sm:mb-0">
-                {currentManufacturer.logo && <img src={currentManufacturer.logo} alt="logo" className="h-6 object-contain" />}
-                <span className="font-bold text-gray-700">{currentManufacturer.name}</span>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="flex flex-col sm:items-end text-xs">
-                  {currentManufacturer.address && <div>地址：{currentManufacturer.address}</div>}
-                  {currentManufacturer.phone && <div>电话：{currentManufacturer.phone}</div>}
-                </div>
-                <div className="flex gap-2">
-                  {(currentManufacturer.qrcodes || []).map((qr, idx) => (
-                    <div key={idx} className="flex flex-col items-center">
-                      <img src={qr.url} alt={qr.label} className="w-12 h-12 border rounded p-0.5 bg-white" />
-                      <span className="text-[10px] mt-0.5 scale-75 origin-top font-normal">{qr.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+
         </div>
       )}
     </div>
