@@ -24,7 +24,7 @@ export const products: Product[] = [
   {
     id: '1',
     name: '镀锌板烤漆包边发光字',
-    image: '/duxinbao.webp',
+    image: 'https://picsum.photos/seed/p1/800/600',
     defaultConfig: [
       '看面材料厚度0.8mm',
       '边带材料厚度0.5mm',
@@ -55,7 +55,7 @@ export const products: Product[] = [
   {
     id: '2',
     name: '不锈钢包边发光字',
-    image: '/bubaobian.webp',
+    image: 'https://picsum.photos/seed/p2/800/600',
     defaultConfig: [
       '看面材料厚度0.8mm',
       '边带材料厚度0.5mm',
@@ -88,7 +88,7 @@ export const products: Product[] = [
   {
     id: '3',
     name: '无边发光字',
-    image: '/wubian.webp',
+    image: 'https://picsum.photos/seed/p3/800/600',
     defaultConfig: [
       '专用发光面板厚度2-3mm',
       '面板颜色：白色/红色/黄色',
@@ -116,7 +116,7 @@ export const products: Product[] = [
   {
     id: '4',
     name: '迷你字',
-    image: '/mini.webp',
+    image: 'https://picsum.photos/seed/p4/800/600',
     defaultConfig: [
       '面板实厚15mm',
       '底板实厚6mm',
@@ -144,7 +144,7 @@ export const products: Product[] = [
   {
     id: '5',
     name: '不锈钢字',
-    image: '/buxiugang.webp',
+    image: 'https://picsum.photos/seed/p5/800/600',
     defaultConfig: [
       '看面材料厚度0.8mm',
       '边带材料厚度0.5mm',
@@ -171,7 +171,7 @@ export const products: Product[] = [
   {
     id: '6',
     name: '不锈钢背发光字（焊支脚）',
-    image: '/zhijiaobaobian.webp',
+    image: 'https://picsum.photos/seed/p6/800/600',
     defaultConfig: [
       '看面材料厚度0.8mm',
       '边带材料厚度0.5mm',
@@ -200,7 +200,7 @@ export const products: Product[] = [
   {
     id: '7',
     name: '背发光字（垫水晶底）',
-    image: '/beifaguang.webp',
+    image: 'https://picsum.photos/seed/p7/800/600',
     defaultConfig: [
       '看面材料厚度0.8mm',
       '边带材料厚度0.5mm',
@@ -234,7 +234,7 @@ export const products: Product[] = [
   {
     id: '8',
     name: '铁皮烤漆字',
-    image: '/tiepi.webp',
+    image: 'https://picsum.photos/seed/p8/800/600',
     defaultConfig: [
       '99cm以下看面材料厚度0.6mm，边带材料厚度0.5mm',
       '100cm以上看面材料厚度0.8mm，边带材料厚度0.8mm',
@@ -253,7 +253,7 @@ export const products: Product[] = [
   {
     id: '9',
     name: '镀锌板烤漆冲孔发光字',
-    image: '/chongkong.webp',
+    image: 'https://picsum.photos/seed/p9/800/600',
     defaultConfig: [
       '1.2米以下看面材料厚度0.6-0.8mm，边带材料厚度0.5mm',
       '1.2米以上看面材料厚度0.8-1.2mm，边带材料厚度0.6-0.8mm',
@@ -278,7 +278,7 @@ export const products: Product[] = [
   {
     id: '10',
     name: '不锈钢树脂发光字',
-    image: '/shuzhi.webp',
+    image: 'https://picsum.photos/seed/p10/800/600',
     defaultConfig: [
       '看面材料厚度0.8mm',
       '边带材料厚度0.5mm',
@@ -303,7 +303,7 @@ export const products: Product[] = [
   {
     id: '11',
     name: '镀锌板烤漆吸塑发光字',
-    image: '/duxinxisu.webp',
+    image: 'https://picsum.photos/seed/p11/800/600',
     defaultConfig: [
       '看面材料厚度0.8mm',
       '边带材料厚度0.5mm',
@@ -331,7 +331,7 @@ export const products: Product[] = [
   {
     id: '12',
     name: '不锈钢吸塑发光字',
-    image: '/xisu1.webp',
+    image: 'https://picsum.photos/seed/p12/800/600',
     defaultConfig: [
       '看面材料厚度0.8mm',
       '边带材料厚度0.5mm',

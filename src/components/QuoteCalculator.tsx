@@ -875,25 +875,36 @@ export default function QuoteCalculator({ activeTab }: { activeTab: 'quote' | 'a
     try {
       setStatus('正在生成图片...');
       setIsExporting(true);
+      setSelectedId(null); // Deselect any box before export
       
-      // Wait for React to re-render without rectangles
-      await new Promise(resolve => setTimeout(resolve, 100));
+      // Wait for React to re-render without rectangles and UI controls
+      await new Promise(resolve => setTimeout(resolve, 300));
 
+      // Use a more robust configuration for html-to-image
       const dataUrl = await htmlToImage.toPng(exportRef.current, {
         backgroundColor: '#ffffff',
         pixelRatio: 2,
         cacheBust: true,
+        skipFonts: false,
+        fontEmbedCSS: '',
+        style: {
+          transform: 'scale(1)',
+          transformOrigin: 'top left'
+        }
       });
       
       setIsExporting(false);
       const link = document.createElement('a');
       link.download = `广告字报价单_${new Date().getTime()}.png`;
       link.href = dataUrl;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
       setStatus('图片下载成功');
     } catch (err) {
       console.error('Download failed:', err);
-      setStatus('下载失败，请重试');
+      setIsExporting(false);
+      setStatus('下载失败，请重试或尝试截图保存');
     }
   };
 
