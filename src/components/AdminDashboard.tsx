@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { storageService } from '../lib/storage';
 import { Manufacturer } from '../types';
-import { UserPlus, Trash2, Edit2, CheckCircle, XCircle, LogOut, Settings } from 'lucide-react';
+import { UserPlus, Trash2, Edit2, CheckCircle, XCircle, LogOut, Settings, RefreshCw } from 'lucide-react';
 import ManufacturerEditor from './ManufacturerEditor';
 
 export default function AdminDashboard() {
@@ -81,6 +81,13 @@ export default function AdminDashboard() {
     a.click();
   };
 
+  const handleResetData = () => {
+    if (window.confirm('确定要重置所有数据吗？这将清除你目前在界面上做的所有修改，并重新加载代码中的默认配置。')) {
+      localStorage.removeItem('ad_ai_system_data');
+      window.location.reload();
+    }
+  };
+
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-8">
@@ -88,6 +95,13 @@ export default function AdminDashboard() {
           <Settings className="w-6 h-6" /> 超级管理员后台
         </h1>
         <div className="flex gap-2">
+          <button 
+            onClick={handleResetData}
+            className="bg-orange-100 text-orange-700 px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-orange-200 transition-colors"
+            title="当 Vercel 或本地显示旧数据时，点击此按钮强制刷新"
+          >
+            <RefreshCw className="w-4 h-4" /> 重置数据
+          </button>
           <button 
             onClick={exportCode}
             className="bg-blue-100 text-blue-700 px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-200 transition-colors"
