@@ -44,6 +44,27 @@ export default function ManufacturerDashboard() {
     updateProduct(productId, { addons: newAddons });
   };
 
+  const addQRCode = () => {
+    setM({
+      ...m,
+      qrcodes: [...(m.qrcodes || []), { url: '', label: '微信二维码' }]
+    });
+  };
+
+  const removeQRCode = (index: number) => {
+    setM({
+      ...m,
+      qrcodes: (m.qrcodes || []).filter((_, i) => i !== index)
+    });
+  };
+
+  const updateQRCode = (index: number, updates: Partial<{url: string, label: string}>) => {
+    setM({
+      ...m,
+      qrcodes: (m.qrcodes || []).map((q, i) => i === index ? { ...q, ...updates } : q)
+    });
+  };
+
   return (
     <div className="p-6 max-w-5xl mx-auto pb-20">
       <div className="flex justify-between items-center mb-8">
@@ -125,6 +146,59 @@ export default function ManufacturerDashboard() {
               onChange={e => setM({...m, password: e.target.value})}
               placeholder="新密码"
             />
+          </div>
+        </div>
+
+        <div className="mt-8 pt-8 border-t border-gray-100">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-semibold">二维码配置 (自定义数量)</h3>
+            <button 
+              onClick={addQRCode}
+              className="text-blue-600 flex items-center gap-1 text-sm font-bold hover:bg-blue-50 px-3 py-1 rounded-lg transition-colors"
+            >
+              <Plus className="w-4 h-4" /> 添加二维码
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {(m.qrcodes || []).map((qr, idx) => (
+              <div key={idx} className="bg-gray-50 p-4 rounded-xl border border-gray-200 relative group">
+                <button 
+                  onClick={() => removeQRCode(idx)}
+                  className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+                <div className="space-y-3">
+                  <div className="aspect-square bg-white border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center overflow-hidden">
+                    {qr.url ? (
+                      <img src={qr.url} className="w-full h-full object-contain" alt="qr" />
+                    ) : (
+                      <div className="text-gray-400 text-xs text-center p-2">
+                        <ImageIcon className="w-8 h-8 mx-auto mb-1 opacity-20" />
+                        请输入URL
+                      </div>
+                    )}
+                  </div>
+                  <input 
+                    className="w-full border p-1.5 text-xs rounded bg-white"
+                    placeholder="二维码图片 URL"
+                    value={qr.url}
+                    onChange={e => updateQRCode(idx, { url: e.target.value })}
+                  />
+                  <input 
+                    className="w-full border p-1.5 text-xs rounded bg-white font-bold text-center"
+                    placeholder="二维码下方文字"
+                    value={qr.label}
+                    onChange={e => updateQRCode(idx, { label: e.target.value })}
+                  />
+                </div>
+              </div>
+            ))}
+            {(m.qrcodes || []).length === 0 && (
+              <div className="md:col-span-3 py-8 text-center text-gray-400 text-sm border-2 border-dashed border-gray-200 rounded-xl">
+                暂无二维码，点击上方按钮添加
+              </div>
+            )}
           </div>
         </div>
       </div>

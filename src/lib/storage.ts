@@ -14,7 +14,13 @@ const initialData: AppData = {
       id: 'm1',
       username: 'admin',
       password: 'admin123',
-      name: '默认厂家',
+      name: '重庆匠标精工字标牌厂家',
+      logo: 'https://api.apifox.com/api/v1/projects/7991410/resources/642044/image-preview',
+      address: '重庆市沙坪坝区回龙坝镇西溪桥社36号',
+      phone: '13002368038',
+      qrcodes: [
+        { url: 'https://api.apifox.com/api/v1/projects/7991410/resources/639245/image-preview', label: '微信客服' }
+      ],
       products: defaultProducts,
       status: 'active',
       apiUrl: 'https://www.vivaapi.cn/v1/chat/completions',

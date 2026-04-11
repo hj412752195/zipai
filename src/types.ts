@@ -20,6 +20,11 @@ export interface Product {
   addons: Addon[];
 }
 
+export interface QRCode {
+  url: string;
+  label: string;
+}
+
 export interface Manufacturer {
   id: string;
   username: string;
@@ -28,6 +33,7 @@ export interface Manufacturer {
   logo?: string;
   address?: string;
   phone?: string;
+  qrcodes?: QRCode[];
   products: Product[];
   status: 'active' | 'disabled';
   apiUrl?: string;

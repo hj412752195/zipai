@@ -24,11 +24,17 @@ const DraggableRect = ({ shapeProps, isSelected, onSelect, onChange, onDelete }:
         {...shapeProps}
         draggable
         stroke={isSelected ? "blue" : "red"}
-        strokeWidth={2}
+        strokeWidth={1.2}
         onClick={onSelect}
         onTap={onSelect}
         onDblClick={onDelete}
         onDblTap={onDelete}
+        onDragStart={(e) => {
+          // Only allow left mouse button (button 0) for dragging
+          if (e.evt && e.evt.button !== 0) {
+            e.target.stopDrag();
+          }
+        }}
         onDragEnd={(e) => onChange({ ...shapeProps, x: e.target.x(), y: e.target.y() })}
         onTransformEnd={() => {
             const node = shapeRef.current;
@@ -58,7 +64,7 @@ const DraggableRect = ({ shapeProps, isSelected, onSelect, onChange, onDelete }:
   );
 };
 
-export default function QuoteCalculator() {
+export default function QuoteCalculator({ activeTab }: { activeTab: 'quote' | 'ai' }) {
   const { currentManufacturer, updateManufacturer } = useAuth();
   const products = currentManufacturer?.products || [];
   const [input, setInput] = useState<QuoteInput>({ product: products[0], quantity: 1, language: 'cn', selectedAddons: [] });
@@ -73,7 +79,6 @@ export default function QuoteCalculator() {
   const [actualHeight, setActualHeight] = useState<number>(0);
   const [isDetecting, setIsDetecting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [activeTab, setActiveTab] = useState<'quote' | 'ai'>('quote');
   const [status, setStatus] = useState<string>('');
   const [showSettings, setShowSettings] = useState(false);
   const [showExample, setShowExample] = useState(false);
@@ -94,17 +99,25 @@ export default function QuoteCalculator() {
   const centerImage = useCallback(() => {
     if (!containerRef.current) return;
     const container = containerRef.current;
+    const margin = 20;
     const scale = Math.min(
-      (container.clientWidth - 40) / imageSize.width,
-      (container.clientHeight - 40) / imageSize.height
+      (container.clientWidth - margin) / imageSize.width,
+      (container.clientHeight - margin) / imageSize.height
     );
-    const clampedScale = Math.max(0.1, Math.min(scale, 3));
+    const clampedScale = Math.max(0.1, Math.min(scale, 10));
     setZoom(clampedScale);
     setStagePos({
       x: (container.clientWidth - imageSize.width * clampedScale) / 2,
       y: (container.clientHeight - imageSize.height * clampedScale) / 2
     });
   }, [imageSize]);
+
+  useEffect(() => {
+    if (image) {
+      const timer = setTimeout(centerImage, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [image, centerImage]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -475,7 +488,7 @@ export default function QuoteCalculator() {
                         {
                             role: 'user',
                             content: [
-                                { type: 'text', text: 'You are an expert OCR and spatial analysis AI. Detect ALL advertising/signage components in this image, including main Chinese characters, English letters, LOGOs, Icons, and even small decorative elements or long structural strips that are part of the sign. DO NOT ignore small elements if they are part of the signage design. IGNORE only dimension lines, measurement numbers, background watermarks, and non-signage background text. For each component, provide its bounding box in normalized coordinates [ymin, xmin, ymax, xmax] where 0 is the top/left edge and 1000 is the bottom/right edge. Also identify the type of each item: "chinese", "english", "logo", or "other". For non-text elements, use a descriptive name for the "char" field (e.g., "strip", "element"). Return ONLY a JSON array of objects like this: [{"char": "字", "type": "chinese", "box": [ymin, xmin, ymax, xmax]}]. Do not include markdown formatting or any other text.' },
+                                { type: 'text', text: 'You are an expert OCR and spatial analysis AI. Detect ALL advertising/signage components in this image. For each component, you MUST provide the ABSOLUTE MINIMUM bounding box that physically encloses the element. The box boundaries MUST tightly touch the outermost pixels of the element on the top, bottom, left, and right sides, leaving ZERO empty space or padding. This is a "minimum bounding box" in the strictest physical sense. Use normalized coordinates [ymin, xmin, ymax, xmax] (0-1000). Detect main characters, English letters, LOGOs, and decorative strips. Identify type as "chinese", "english", "logo", or "other". Return ONLY a JSON array: [{"char": "字", "type": "chinese", "box": [ymin, xmin, ymax, xmax]}]. No markdown, no extra text.' },
                                 { type: 'image_url', image_url: { url: `data:image/png;base64,${base64data}` } }
                             ]
                         }
@@ -532,7 +545,7 @@ export default function QuoteCalculator() {
         });
         setRects(newRects);
         if (newRects.length > 0) setSelectedId(newRects[0].id);
-        setStatus('AI识别成功！请在图中点击任意一个框，并在上方SEP 02中输入它的实际高度。');
+        setStatus('AI识别成功！请在上方SEP 02中输入选中的蓝色框的实际高度尺寸。');
     } catch (error) {
         console.error(error);
         setStatus(`AI识别失败: ${error instanceof Error ? error.message : '未知错误'}`);
@@ -886,7 +899,7 @@ export default function QuoteCalculator() {
 
   return (
     <div className="bg-gray-50">
-      <div className="pb-12 px-4 sm:px-6 max-w-7xl mx-auto">
+      <div className="pb-6 px-4 sm:px-6 max-w-7xl mx-auto">
         <style>{`
           @keyframes border-pulse {
             0%, 100% { border-color: rgba(239, 68, 68, 0.2); background-color: rgba(254, 242, 242, 0.2); }
@@ -898,39 +911,23 @@ export default function QuoteCalculator() {
         `}</style>
 
         <div className="flex justify-center mb-6">
-          <div className="flex items-center bg-white p-2 rounded-3xl shadow-xl border border-gray-100">
-            <button 
-              onClick={() => setActiveTab('quote')} 
-              className={`flex items-center gap-2 px-10 py-4 rounded-2xl font-black text-xl transition-all duration-300 ${activeTab === 'quote' ? 'bg-red-700 text-white shadow-2xl scale-105' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
-            >
-              <Calculator className="w-6 h-6" /> AI报价
-            </button>
-            <div className="w-px h-8 bg-gray-200 mx-2" />
-            <button 
-              onClick={() => setActiveTab('ai')} 
-              className={`flex items-center gap-2 px-10 py-4 rounded-2xl font-black text-xl transition-all duration-300 ${activeTab === 'ai' ? 'bg-blue-600 text-white shadow-2xl scale-105' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
-            >
-              <ImageIcon className="w-6 h-6" /> AI效果图
-            </button>
-          </div>
+          {/* Internal tab switcher removed as it is now in the top nav */}
         </div>
 
         {activeTab === 'quote' && (
-          <div className="bg-white p-6 rounded-3xl shadow-xl border border-gray-100 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex justify-end items-center mb-6">
-              <div className="flex items-center space-x-2">
-                <button 
-                  onClick={() => setShowLegend(true)} 
-                  className="flex items-center space-x-1 px-4 py-2 bg-red-50 text-red-700 rounded-xl hover:bg-red-100 transition border border-red-200 font-black text-sm shadow-sm"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-                  <span>查看图例</span>
-                </button>
+          <div className="bg-white p-5 rounded-3xl shadow-xl border border-gray-100 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-5 gap-4">
+              <div className="text-sm font-bold text-red-600 flex flex-wrap items-center">
+                <span className="mr-2">使用流程：</span>
+                <span className="opacity-80">上传设计截图 → 选择产品类别 → 点击自动识别文字 → 输入实际高度 → 点击计算报价</span>
               </div>
-            </div>
-            <div className="mb-6 text-sm font-bold text-red-600 flex items-center">
-              <span className="mr-2">使用流程：</span>
-              <span>上传设计截图 → 选择产品类别 → 点击自动识别文字 → 输入实际高度 → 点击计算报价</span>
+              <button 
+                onClick={() => setShowLegend(true)} 
+                className="flex items-center space-x-1 px-4 py-2 bg-red-50 text-red-700 rounded-xl hover:bg-red-100 transition border border-red-200 font-bold text-sm shadow-sm shrink-0"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                <span>查看图例</span>
+              </button>
             </div>
 
       {showSettings && (
@@ -1038,7 +1035,7 @@ export default function QuoteCalculator() {
           <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 shadow-inner space-y-3">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-bold text-gray-600">上传设计截图</label>
+                <label className="text-xs font-bold text-gray-600">上传设计截图</label>
                 <button onClick={() => setShowExample(true)} className="text-blue-500 hover:text-blue-700 flex items-center text-xs font-medium" title="查看上传示例">
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
                   参考示例
@@ -1221,7 +1218,7 @@ export default function QuoteCalculator() {
           </div>
         </button>
       </div>
-      {status && <div className="mt-2 text-sm font-medium text-blue-600">{status}</div>}
+      {status && <div className="mt-2 text-base font-bold text-blue-600">{status}</div>}
 
       <div ref={exportRef} className="bg-white mt-6">
         {image && (
@@ -1238,6 +1235,19 @@ export default function QuoteCalculator() {
                 }
               }}
             >
+                {/* Manual Add Box Button */}
+                <button 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    addRect();
+                  }}
+                  className="absolute top-4 left-4 z-30 w-10 h-10 bg-white/90 backdrop-blur shadow-lg rounded-xl border border-gray-200 flex items-center justify-center text-blue-600 hover:bg-blue-50 hover:scale-110 transition-all active:scale-95 group"
+                  title="手动添加测量框"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                  <span className="absolute left-12 bg-gray-800 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">手动添加框</span>
+                </button>
+
                 <Stage 
                   width={isExporting ? imageSize.width : containerSize.width} 
                   height={isExporting ? imageSize.height : containerSize.height} 
@@ -1461,15 +1471,25 @@ export default function QuoteCalculator() {
           </div>
           
           {/* Manufacturer Contact Info in Export */}
-          {(currentManufacturer?.address || currentManufacturer?.phone) && (
+          {(currentManufacturer?.address || currentManufacturer?.phone || (currentManufacturer?.qrcodes && currentManufacturer.qrcodes.length > 0)) && (
             <div className="mt-6 pt-4 border-t border-gray-200 flex flex-col sm:flex-row justify-between items-start sm:items-center text-sm text-gray-500">
               <div className="flex items-center gap-2 mb-2 sm:mb-0">
                 {currentManufacturer.logo && <img src={currentManufacturer.logo} alt="logo" className="h-6 object-contain" />}
                 <span className="font-bold text-gray-700">{currentManufacturer.name}</span>
               </div>
-              <div className="flex flex-col sm:items-end">
-                {currentManufacturer.address && <div>地址：{currentManufacturer.address}</div>}
-                {currentManufacturer.phone && <div>电话：{currentManufacturer.phone}</div>}
+              <div className="flex items-center gap-4">
+                <div className="flex flex-col sm:items-end text-xs">
+                  {currentManufacturer.address && <div>地址：{currentManufacturer.address}</div>}
+                  {currentManufacturer.phone && <div>电话：{currentManufacturer.phone}</div>}
+                </div>
+                <div className="flex gap-2">
+                  {(currentManufacturer.qrcodes || []).map((qr, idx) => (
+                    <div key={idx} className="flex flex-col items-center">
+                      <img src={qr.url} alt={qr.label} className="w-12 h-12 border rounded p-0.5 bg-white" />
+                      <span className="text-[10px] mt-0.5 scale-75 origin-top font-normal">{qr.label}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -1481,14 +1501,8 @@ export default function QuoteCalculator() {
 
     {/* AI Effect Diagram Section */}
         {activeTab === 'ai' && (
-          <div className="p-8 bg-gradient-to-br from-gray-50 to-blue-50 rounded-3xl border border-blue-100 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex items-center justify-end mb-8">
-            <button onClick={() => setShowSettings(true)} className="p-3 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-2xl transition-all shadow-sm bg-white border border-gray-100" title="API设置">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+          <div className="p-5 bg-gradient-to-br from-gray-50 to-blue-50 rounded-3xl border border-blue-100 shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
             <div className="space-y-6">
               <div className="space-y-2">
                 <label className="text-sm font-black text-gray-700 flex items-center">
@@ -1733,9 +1747,9 @@ export default function QuoteCalculator() {
                   </>
                 )}
               </button>
-              <p className="text-sm text-black text-center mt-3 leading-relaxed">
+              <p className="text-xs text-black text-center mt-3 leading-relaxed opacity-70">
                 温馨提示：<br />
-                使用前请先输入密钥，点击右上角齿轮图标即可设置。<br />
+                使用前请先确保已在“厂家配置”中设置 API 密钥。<br />
                 密钥可凭订单号向厂家免费领取，也可在线充值购买。
               </p>
             </div>
@@ -1807,50 +1821,95 @@ export default function QuoteCalculator() {
                 </div>
               )}
             </div>
+
+            {/* AI Effect Result Footer */}
+            {generatedImageUrl && (currentManufacturer?.address || currentManufacturer?.phone || (currentManufacturer?.qrcodes && currentManufacturer.qrcodes.length > 0)) && (
+              <div className="mt-4 p-4 bg-white rounded-2xl border border-blue-100 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center text-xs text-gray-500">
+                <div className="flex items-center gap-2 mb-2 sm:mb-0">
+                  {currentManufacturer.logo && <img src={currentManufacturer.logo} alt="logo" className="h-5 object-contain" />}
+                  <span className="font-bold text-gray-700">{currentManufacturer.name}</span>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="flex flex-col sm:items-end">
+                    {currentManufacturer.address && <div>地址：{currentManufacturer.address}</div>}
+                    {currentManufacturer.phone && <div>电话：{currentManufacturer.phone}</div>}
+                  </div>
+                  <div className="flex gap-2">
+                    {(currentManufacturer.qrcodes || []).map((qr, idx) => (
+                      <div key={idx} className="flex flex-col items-center">
+                        <img src={qr.url} alt={qr.label} className="w-10 h-10 border rounded p-0.5 bg-white" />
+                        <span className="text-[9px] mt-0.5 scale-75 origin-top font-normal">{qr.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
         )}
       </div>
 
       {/* Company Information Footer */}
-      <div className="mt-12 pt-8 border-t border-gray-200 grid grid-cols-1 md:grid-cols-3 gap-8 px-4 sm:px-6 max-w-7xl mx-auto">
+      <div className="mt-6 pt-6 border-t border-gray-200 grid grid-cols-1 md:grid-cols-3 gap-8 px-4 sm:px-6 max-w-7xl mx-auto">
         <div className="md:col-span-2 space-y-4">
           <div className="flex items-center space-x-3">
-            <div className="w-12 h-12 bg-red-700 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg">诚意</div>
+            {currentManufacturer?.logo ? (
+              <img src={currentManufacturer.logo} alt="logo" className="h-12 object-contain" />
+            ) : (
+              <div className="w-12 h-12 bg-red-700 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                {currentManufacturer?.name?.substring(0, 2) || '诚意'}
+              </div>
+            )}
             <div>
-              <h3 className="text-xl font-bold text-gray-900">重庆诚意广告有限公司</h3>
-              <p className="text-sm text-gray-500">Chongqing Chengyi Advertising Co., Ltd.</p>
+              <h3 className="text-xl font-bold text-gray-900">{currentManufacturer?.name || '重庆诚意广告有限公司'}</h3>
+              <p className="text-sm text-gray-500 uppercase tracking-wider opacity-60">Precision Signage Factory</p>
             </div>
           </div>
           
           <div className="flex flex-col space-y-3 text-sm text-gray-600">
-            <div className="flex items-start space-x-2">
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-600 mt-0.5 shrink-0"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-              <span>地址：重庆市南岸区南山街道黄沙坎</span>
-            </div>
-            <div className="flex items-start space-x-2">
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-600 mt-0.5 shrink-0"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-              <span>电话：177 2388 6799 (微信同号)</span>
-            </div>
-            <div className="flex items-start space-x-2">
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-600 mt-0.5 shrink-0"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-              <span>QQ：1836168168</span>
-            </div>
+            {currentManufacturer?.address && (
+              <div className="flex items-start space-x-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-600 mt-0.5 shrink-0"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <span>地址：{currentManufacturer.address}</span>
+              </div>
+            )}
+            {currentManufacturer?.phone && (
+              <div className="flex items-start space-x-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-red-600 mt-0.5 shrink-0"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                <span>电话：{currentManufacturer.phone}</span>
+              </div>
+            )}
           </div>
         </div>
         
-        <div className="flex flex-col items-center md:items-end">
-          <div className="flex flex-col items-center">
-            <div className="bg-white p-2 border border-gray-200 rounded-xl shadow-sm">
-              <img 
-                src="https://api.apifox.com/api/v1/projects/7991410/resources/639245/image-preview" 
-                alt="微信客服" 
-                className="w-32 h-32 rounded-lg"
-                referrerPolicy="no-referrer"
-              />
+        <div className="flex flex-wrap justify-center md:justify-end gap-6">
+          {(currentManufacturer?.qrcodes || []).map((qr, idx) => (
+            <div key={idx} className="flex flex-col items-center">
+              <div className="bg-white p-2 border border-gray-200 rounded-xl shadow-sm">
+                <img 
+                  src={qr.url} 
+                  alt={qr.label} 
+                  className="w-24 h-24 rounded-lg object-contain"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <p className="mt-2 text-[12px] font-normal text-gray-400 uppercase tracking-widest text-center">{qr.label}</p>
             </div>
-            <p className="mt-2 text-xs font-bold text-gray-400 uppercase tracking-widest text-center">联系微信客服</p>
-          </div>
+          ))}
+          {(!currentManufacturer?.qrcodes || currentManufacturer.qrcodes.length === 0) && (
+            <div className="flex flex-col items-center">
+              <div className="bg-white p-2 border border-gray-200 rounded-xl shadow-sm">
+                <img 
+                  src="https://api.apifox.com/api/v1/projects/7991410/resources/639245/image-preview" 
+                  alt="微信客服" 
+                  className="w-24 h-24 rounded-lg"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <p className="mt-2 text-[12px] font-normal text-gray-400 uppercase tracking-widest text-center">联系微信客服</p>
+            </div>
+          )}
         </div>
       </div>
 
